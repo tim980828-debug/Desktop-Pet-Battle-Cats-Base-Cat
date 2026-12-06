@@ -26,6 +26,19 @@
 
 **需求：** Windows 10 / 11（64 位元）。
 
+## 用 Scoop 安裝（不會跳 Windows 保護提示）
+
+如果你有 [Scoop](https://scoop.sh/)，用指令安裝，下載的檔案不會帶「來自網路」標記，通常不會出現 SmartScreen 警告：
+
+```powershell
+scoop bucket add desktop-pet https://github.com/tim980828-debug/Desktop-Pet-Battle-Cats-Base-Cat
+scoop install desktop-pet
+```
+
+- 安裝後會在開始功能表建立捷徑，也可以直接在終端機輸入 `DesktopPet` 啟動。
+- 更新：`scoop update desktop-pet`；解除安裝：`scoop uninstall desktop-pet`（請先從系統匣結束貓咪）。
+- 這種方式裝的是免安裝版（zip），不會出現在「已安裝的應用程式」，也不能與安裝版同時使用。
+
 ## 使用方式
 
 | 操作 | 效果 |

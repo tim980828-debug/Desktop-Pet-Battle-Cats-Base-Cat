@@ -42,10 +42,17 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "DesktopPet-Setup-${version}.exe"
+      "artifactName": "DesktopPet-${version}.${ext}",
+      "executableName": "DesktopPet"
     },
     "nsis": {
       "oneClick": true,
@@ -55,7 +62,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Desktop Pet 貓咪大戰爭 基地貓咪桌寵",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "DesktopPet-Setup-${version}.${ext}"
     }
   }
 }
