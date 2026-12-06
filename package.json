@@ -1,6 +1,6 @@
 {
   "name": "desktop-pet-battle-cats-base-cat",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

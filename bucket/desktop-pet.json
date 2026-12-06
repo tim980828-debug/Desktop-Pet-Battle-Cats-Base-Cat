@@ -1,10 +1,10 @@
 {
-    "version": "1.0.1",
+    "version": "1.0.0",
     "description": "Desktop Pet 貓咪大戰爭 基地貓咪桌寵 — Windows 桌面寵物：待機晃動、定時眨眼、預錄對話框，全視窗時自動縮下去",
     "homepage": "https://github.com/tim980828-debug/Desktop-Pet-Battle-Cats-Base-Cat",
     "license": "MIT",
-    "url": "https://github.com/tim980828-debug/Desktop-Pet-Battle-Cats-Base-Cat/releases/download/v1.0.1/DesktopPet-1.0.1.zip",
-    "hash": "9d7a49377c77e10087bea1abc4b17776dd9d5bb382bb142ffc2713dcf388d1bf",
+    "url": "https://github.com/tim980828-debug/Desktop-Pet-Battle-Cats-Base-Cat/releases/download/v1.0.0/DesktopPet-1.0.0.zip",
+    "hash": "104b00d0773066ffd262390d306e3f1f420b2db14b77ccb8db76683f47779ae6",
     "shortcuts": [
         [
             "DesktopPet.exe",
