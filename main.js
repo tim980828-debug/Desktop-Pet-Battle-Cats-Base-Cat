@@ -4,6 +4,9 @@ const { spawn } = require('child_process');
 let watcher;
 
 let win, tray;
+// 打包後 .ps1 會解壓在 app.asar.unpacked，PowerShell 無法讀 asar 內部
+const unpacked = p => p.replace('app.asar', 'app.asar.unpacked');
+if (!app.requestSingleInstanceLock()) app.quit();
 const SCALE = require('./lines.json').scale || 0.8;
 const W = Math.round(527 * SCALE), H = Math.round(469 * SCALE);
 
@@ -29,22 +32,17 @@ app.whenReady().then(() => {
   let lastFs = '0';
   win.webContents.on('did-finish-load', () => win.webContents.send('fullscreen', lastFs === '1'));
   watcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-    '-File', path.join(__dirname, 'fullscreen-watch.ps1')], { windowsHide: true });
+    '-File', unpacked(path.join(__dirname, 'fullscreen-watch.ps1'))], { windowsHide: true });
   watcher.stdout.on('data', d => {
     const s = d.toString().trim().split(/\s+/).pop();
     if (s === '0' || s === '1') { lastFs = s; win.webContents.send('fullscreen', s === '1'); }
   });
 
-  const icon = nativeImage.createFromDataURL(
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC');
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png'));
   tray = new Tray(icon);
-  tray.setToolTip('貓咪桌寵');
+  tray.setToolTip('Desktop Pet 貓咪大戰爭 基地貓咪桌寵');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '說句話', click: () => win.webContents.send('speak') },
-    { label: '重設位置', click: () => {
-        const { workArea } = screen.getPrimaryDisplay();
-        win.setPosition(workArea.x + workArea.width - W, workArea.y + workArea.height - H);
-    } },
     { type: 'separator' },
     { label: '結束', click: () => app.quit() },
   ]));

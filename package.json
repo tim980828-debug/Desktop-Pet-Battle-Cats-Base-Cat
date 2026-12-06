@@ -1,7 +1,61 @@
 {
-  "name": "cat-pet",
+  "name": "desktop-pet-battle-cats-base-cat",
   "version": "1.0.0",
   "main": "main.js",
-  "scripts": { "start": "electron ." },
-  "devDependencies": { "electron": "^33.0.0" }
+  "scripts": {
+    "start": "electron .",
+    "capture": "electron tools/capture.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Desktop Pet 貓咪大戰爭 基地貓咪桌寵",
+  "description": "貓咪大戰爭「基地貓咪」桌面寵物 — 待機晃動、定時眨眼、預錄對話框，全視窗時自動縮下去",
+  "author": "tim980828-debug",
+  "license": "MIT",
+  "homepage": "https://github.com/tim980828-debug/Desktop-Pet-Battle-Cats-Base-Cat",
+  "build": {
+    "appId": "io.github.tim980828debug.desktoppet",
+    "productName": "Desktop Pet 貓咪大戰爭 基地貓咪桌寵",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "lines.json",
+      "fullscreen-watch.ps1",
+      "assets/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "fullscreen-watch.ps1"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "DesktopPet-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Desktop Pet 貓咪大戰爭 基地貓咪桌寵",
+      "deleteAppDataOnUninstall": false
+    }
+  }
 }
