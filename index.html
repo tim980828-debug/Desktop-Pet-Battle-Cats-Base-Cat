@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+
+  /* 舞台 = 參考截圖中「對話框 + 貓」那塊區域（515x449），整體以 scale 縮放；
+     視窗右、下邊緣會把貓裁切，與參考圖相同 */
+  #stage { position: absolute; left: 0; top: 0; width: 527px; height: 469px;
+           transform-origin: 0 0; transform: scale(.8); }
+
+  /* 貓：外層負責縮下去 / 竄出來 / 上下晃，內層負責待機輕晃 */
+  #wrap { position: absolute; left: 219px; top: 201px; width: 378px; height: 374px; }
+  #cat { width: 100%; height: 100%; overflow: visible;          animation: bob 2.6s ease-in-out infinite; pointer-events: none; }
+  #cat * { pointer-events: auto; cursor: pointer; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+
+  /* 對話框：位置、大小、顏色取自參考截圖，蓋在貓耳朵上 */
+  #bubble { position: absolute; left: 12px; top: 20px; width: 485px; height: 233px; box-sizing: border-box;
+            display: flex; align-items: center; justify-content: center; padding: 0 20px;
+            border-radius: 30px; border: 3px solid #d3ecdd;
+            background: linear-gradient(#223231, #496964);
+            color: #fff; font: 700 27px/1.45 "Microsoft JhengHei", "PingFang TC", sans-serif;
+            text-align: center; white-space: pre-line;
+            opacity: 0; transform: translateY(10px) scale(.96); transform-origin: 50% 100%;
+            transition: opacity .25s, transform .25s; pointer-events: none; z-index: 2; }
+  #bubble.show { opacity: 1; transform: none; pointer-events: auto; }
+  /* 尖角：由對話框底部向右下延伸，指向貓 */
+  #bubble::before, #bubble::after { content: ""; position: absolute; }
+  #bubble::before { left: 222px; top: 100%; margin-top: -3px; width: 50px; height: 37px;
+                    background: #d3ecdd; clip-path: polygon(0 0, 72% 0, 100% 100%); }
+  #bubble::after { left: 228px; top: 100%; margin-top: -3px; width: 40px; height: 29px;
+                   background: #4a6a65; clip-path: polygon(0 0, 72% 0, 100% 100%); }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="bubble"></div>
+
+<div id="wrap">
+<svg id="cat" viewBox="0 0 445 440" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" fill="#fff">
+    <!-- 影子 -->
+    <ellipse cx="222" cy="423" rx="170" ry="11" fill="#000" stroke="none"/>
+    <!-- 腳 -->
+    <path d="M 108 368 L 114 416 L 148 398 L 166 416 L 176 370 Z"/>
+    <path d="M 268 370 L 280 416 L 302 398 L 330 418 L 346 366 Z"/>
+    <!-- 耳 -->
+    <path d="M 120 98 L 124 22 L 176 90 Z"/>
+    <path d="M 262 84 L 306 14 L 316 100 Z"/>
+    <!-- 身體 -->
+    <ellipse cx="222" cy="242" rx="187" ry="163"/>
+  </g>
+  <!-- 眼睛 -->
+  <g id="eyesOpen">
+    <ellipse cx="153" cy="155" rx="13.5" ry="14" fill="#000"/>
+    <ellipse cx="253" cy="155" rx="13.5" ry="14" fill="#000"/>
+  </g>
+  <g id="eyesClosed" style="display:none" stroke="#000" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M 138 156 L 168 156"/>
+    <path d="M 238 156 L 268 156"/>
+  </g>
+  <!-- 嘴 -->
+  <g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 148 206 Q 148 232 176 226 Q 198 220 203 200 Q 208 220 230 226 Q 258 232 258 206"/>
+    <path d="M 180 186 L 203 204 L 226 186"/>
+    <path d="M 176 232 Q 184 266 203 286 Q 222 266 230 232"/>
+  </g>
+</svg>
+</div>
+</div>
+
+<script>
+  const wrap = document.getElementById('wrap');
+  const cat = document.getElementById('cat');
+  const bubble = document.getElementById('bubble');
+  const stage = document.getElementById('stage');
+  let LINES = [], INTERVAL = [20, 40], hideTimer, speakTimer;
+  let hidden = false, swapTimer;
+
+  fetch('lines.json').then(r => r.json()).then(d => {
+    LINES = d.lines; INTERVAL = d.intervalSec; stage.style.transform = `scale(${d.scale || .8})`; scheduleSpeak(3);
+  });
+
+  /* ---- 眨眼：每 2.5~5.5 秒一次，約 25% 機率連眨兩下 ---- */
+  const eyesOpen = document.getElementById('eyesOpen'), eyesClosed = document.getElementById('eyesClosed');
+  function blink() {
+    eyesOpen.style.display = 'none'; eyesClosed.style.display = '';
+    setTimeout(() => { eyesOpen.style.display = ''; eyesClosed.style.display = 'none'; }, 90);
+  }
+  (function blinkLoop() {
+    setTimeout(() => {
+      if (!hidden) { blink(); setTimeout(blink, 170); }
+      blinkLoop();
+    }, 4000 + Math.random() * 5000);
+  })();
+
+  /* ---- 說話 ---- */
+  let last = -1;
+  function speak(text) {
+    if (hidden) { scheduleSpeak(5); return; }
+    if (!LINES.length) return;
+    if (!text) {
+      let i; do { i = Math.floor(Math.random() * LINES.length); } while (LINES.length > 1 && i === last);
+      last = i; text = LINES[i];
+    }
+    if (bubble.classList.contains('show')) {
+      // 已顯示：先跳動一下，約 0.1 秒內文字隱藏，再換成新句子
+      bubble.getAnimations().forEach(a => a.cancel());
+      bubble.style.color = 'transparent'; bubble.style.textShadow = 'none';
+      bubble.animate([
+        { transform: 'translateY(0) scale(1)' },
+        { transform: 'translateY(-14px) scale(1.03)', offset: .35 },
+        { transform: 'translateY(0) scale(.98)', offset: .7 },
+        { transform: 'translateY(0) scale(1)' },
+      ], { duration: 280, easing: 'ease-out' });
+      clearTimeout(swapTimer);
+      swapTimer = setTimeout(() => { bubble.textContent = text; bubble.style.color = ''; bubble.style.textShadow = ''; }, 100);
+    } else {
+      bubble.textContent = text;
+      bubble.classList.add('show');
+    }
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => bubble.classList.remove('show'), 5000 + text.length * 120);
+    scheduleSpeak();
+  }
+  function scheduleSpeak(sec) {
+    clearTimeout(speakTimer);
+    const s = sec ?? INTERVAL[0] + Math.random() * (INTERVAL[1] - INTERVAL[0]);
+    speakTimer = setTimeout(() => speak(), s * 1000);
+  }
+  window.pet.onSpeak(() => speak());
+
+  /* ---- 全螢幕：晃一下後縮到底下 / 從底下竄出 ---- */
+  function clearAnims() { wrap.getAnimations().forEach(a => a.cancel()); }
+  function setFullscreen(fs) {
+    if (fs === hidden) return;
+    hidden = fs;
+    clearAnims();
+    if (fs) {
+      bubble.classList.remove('show'); clearTimeout(hideTimer);
+      const shake = wrap.animate([
+        { transform: 'translateY(0)' }, { transform: 'translateY(-26px)', offset: .3 },
+        { transform: 'translateY(0)', offset: .55 }, { transform: 'translateY(-14px)', offset: .75 },
+        { transform: 'translateY(0)' },
+      ], { duration: 620, easing: 'ease-in-out' });
+      shake.onfinish = () => {
+        if (!hidden) return;
+        wrap.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(130%)' }],
+          { duration: 420, easing: 'ease-in', fill: 'forwards' });
+      };
+    } else {
+      wrap.animate([
+        { transform: 'translateY(130%)' },
+        { transform: 'translateY(-8%)', offset: .65 },
+        { transform: 'translateY(0)' },
+      ], { duration: 520, easing: 'ease-out' });
+      scheduleSpeak(2);
+    }
+  }
+  window.pet.onFullscreen(setFullscreen);
+
+  /* ---- 點擊穿透：只有貓/對話框接收滑鼠 ---- */
+  let ignoring = true; window.pet.setIgnore(true);
+  document.addEventListener('mousemove', e => {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const hit = !hidden && el && (el.closest('#cat') || el.closest('#bubble.show'));
+    const want = !hit;
+    if (want !== ignoring) { ignoring = want; window.pet.setIgnore(want); }
+  });
+
+  /* 點擊貓（對話框未顯示時）→ 跳出對話框；點對話框 → 換下一句 */
+  cat.addEventListener('click', () => speak());
+  bubble.addEventListener('click', () => speak());
+</script>
+</body>
+</html>
